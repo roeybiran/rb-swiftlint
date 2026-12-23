@@ -20,7 +20,7 @@ struct RBLint: BuildToolPlugin {
 
   // MARK: Private
 
-  private func commands(swiftLint: URL, swiftFormat: URL, workDirectory: URL, files: [URL]) -> [Command] {
+  private func commands(swiftLint: URL, swiftFormat: URL, workDirectory: URL, files: [URL]) throws -> [Command] {
     guard !files.isEmpty else { return [] }
 
     let configs = URL(fileURLWithPath: #filePath)
@@ -28,6 +28,9 @@ struct RBLint: BuildToolPlugin {
       .deletingLastPathComponent()
       .deletingLastPathComponent()
       .appendingPathComponent("Configs")
+
+    let output = workDirectory.appendingPathComponent("Output")
+    try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 
     return [
       .prebuildCommand(
@@ -44,7 +47,7 @@ struct RBLint: BuildToolPlugin {
           "--cache-path",
           workDirectory.appendingPathComponent("Cache").path,
         ] + files.map(\.path),
-        outputFilesDirectory: workDirectory.appendingPathComponent("Output"),
+        outputFilesDirectory: output,
       ),
       .prebuildCommand(
         displayName: "SwiftFormat",
@@ -58,7 +61,7 @@ struct RBLint: BuildToolPlugin {
           "--cache",
           workDirectory.appendingPathComponent("swiftformat.cache").path,
         ],
-        outputFilesDirectory: workDirectory.appendingPathComponent("Output"),
+        outputFilesDirectory: output,
       ),
     ]
   }
