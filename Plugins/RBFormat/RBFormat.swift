@@ -27,22 +27,26 @@ struct RBFormat: CommandPlugin {
       .deletingLastPathComponent()
       .appendingPathComponent("Configs")
 
-    let process = Process()
-    process.executableURL = try context.tool(named: "swiftformat").url
-    process.currentDirectoryURL = rootURL
-    process.arguments = files + [
-      "--config",
-      configs.appendingPathComponent("airbnb/airbnb.swiftformat").path,
-      "--config",
-      configs.appendingPathComponent("own/own.swiftformat").path,
-      "--cache",
-      context.pluginWorkDirectoryURL.appendingPathComponent("swiftformat.cache").path,
-    ] + (arguments.isEmpty ? [] : ["--lint"])
-    try process.run()
-    process.waitUntilExit()
+    let swiftFormat = try context.tool(named: "swiftformat").url
+    for _ in 0..<(arguments.isEmpty ? 2 : 1) {
+      let process = Process()
+      process.executableURL = swiftFormat
+      process.currentDirectoryURL = rootURL
+      process.arguments = files + [
+        "--config",
+        configs.appendingPathComponent("airbnb/airbnb.swiftformat").path,
+        "--config",
+        configs.appendingPathComponent("own/own.swiftformat").path,
+        "--cache",
+        "ignore",
+      ] + (arguments.isEmpty ? [] : ["--lint"])
+      try process.run()
+      process.waitUntilExit()
 
-    if process.terminationStatus != 0 {
-      Diagnostics.error(arguments.isEmpty ? "Formatting failed" : "Some files need formatting")
+      if process.terminationStatus != 0 {
+        Diagnostics.error(arguments.isEmpty ? "Formatting failed" : "Some files need formatting")
+        return
+      }
     }
   }
 
